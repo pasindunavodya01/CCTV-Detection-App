@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Publish Windows x64 EXE",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"src/CctvMonitor.App/CctvMonitor.App.csproj",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"true",
+				"-p:PublishSingleFile=true",
+				"-p:IncludeNativeLibrariesForSelfExtract=true"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

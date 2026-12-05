@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CctvMonitor.App/CctvMonitor.App.csproj" />
+  </Folder>
+</Solution>
