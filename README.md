@@ -65,12 +65,18 @@ current scan finishes.
 When a supported person or vehicle category is detected above the confidence
 threshold, the app saves an annotated PNG and adds an event to a local SQLite
 database. Repeat snapshots for the same region and category are suppressed for
-60 seconds; this cooldown resets when the app restarts. Monitoring runs only
-while enabled in the open app and stops with **Stop monitoring** or when the
-app closes. Keep the iVMS window open and visible.
+the same detected object while it remains visible. Objects are matched between
+scans by category and bounding-box overlap in each camera region. A new snapshot
+can be saved if that object has not been detected for at least 5 minutes.
+Tracking is in memory and resets when the app restarts, so a car still parked
+after a restart can trigger one new snapshot. Monitoring runs only while enabled
+in the open app and stops with **Stop monitoring** or when the app closes. Keep
+the iVMS window open and visible.
 
 By default, evidence is stored locally under
-`%LOCALAPPDATA%\CctvMonitor\captures`, and event metadata (UTC timestamp,
-camera region, detected categories, and snapshot path) is stored in
+`%LOCALAPPDATA%\CctvMonitor\captures\YYYY-MM-DD\HH`, using the PC's local date
+and 24-hour time (for example `captures\2026-12-09\08`). Each hour gets its own
+folder. Event metadata (UTC timestamp, camera region, detected categories, and
+snapshot path) is stored in
 `%LOCALAPPDATA%\CctvMonitor\detection-events.db`. Select **Open evidence
 folder** in the app to view saved images. There is no cloud upload.

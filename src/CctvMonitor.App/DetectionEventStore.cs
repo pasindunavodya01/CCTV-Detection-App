@@ -42,7 +42,6 @@ internal sealed class DetectionEventStore
         Bitmap annotatedImage,
         IReadOnlyList<ObjectDetection> detections)
     {
-        Directory.CreateDirectory(EvidenceDirectory);
         var categories = detections
             .GroupBy(detection => detection.Label, StringComparer.Ordinal)
             .Select(group => new DetectionCategory(
@@ -50,10 +49,16 @@ internal sealed class DetectionEventStore
                 group.Count(),
                 group.Max(detection => detection.Confidence)))
             .ToArray();
-        var timestamp = capturedAt.ToLocalTime().ToString("yyyyMMdd-HHmmss-fffffff");
+        var localCaptureTime = capturedAt.ToLocalTime();
+        var captureDirectory = Path.Combine(
+            EvidenceDirectory,
+            localCaptureTime.ToString("yyyy-MM-dd"),
+            localCaptureTime.ToString("HH"));
+        Directory.CreateDirectory(captureDirectory);
+        var timestamp = localCaptureTime.ToString("yyyyMMdd-HHmmss-fffffff");
         var categoryNames = string.Join("+", categories.Select(category => MakeSafeFileName(category.Name)));
         var snapshotPath = Path.Combine(
-            EvidenceDirectory,
+            captureDirectory,
             $"{MakeSafeFileName(regionName)}-{categoryNames}-{timestamp}.png");
 
         using (var file = new FileStream(snapshotPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))

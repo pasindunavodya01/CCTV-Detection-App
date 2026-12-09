@@ -25,7 +25,7 @@ internal sealed class MainForm : Form
     private readonly WindowsGraphicsCaptureService _captureService = new();
     private readonly YoloOnnxDetector _detector = new();
     private readonly DetectionEventStore _eventStore = new();
-    private readonly DetectionCooldown _detectionCooldown = new(TimeSpan.FromSeconds(60));
+    private readonly DetectionTracker _detectionTracker = new(TimeSpan.FromMinutes(5));
     private readonly ToolTip _toolTip = new();
     private List<CameraRegion> _cameraRegions = [];
     private bool _previewShowsRegion;
@@ -511,28 +511,27 @@ internal sealed class MainForm : Form
                                 () => _detector.Detect(crop, confidenceThreshold),
                                 cancellationToken);
                             cancellationToken.ThrowIfCancellationRequested();
-                            if (detections.Count == 0)
-                            {
-                                continue;
-                            }
-
-                            var eligibleCategories = _detectionCooldown.GetEligibleCategories(
+                            var newObjects = _detectionTracker.Update(
                                 region.Name,
                                 detections,
                                 capturedAt);
-                            if (eligibleCategories.Count == 0)
+                            if (newObjects.Count == 0)
                             {
                                 continue;
                             }
 
                             using var annotated = YoloOnnxDetector.DrawDetections(crop, detections);
-                            var snapshotPath = _eventStore.SaveEvent(capturedAt, region.Name, annotated, detections);
-                            _detectionCooldown.MarkSaved(region.Name, eligibleCategories, capturedAt);
+                            var snapshotPath = _eventStore.SaveEvent(
+                                capturedAt,
+                                region.Name,
+                                annotated,
+                                newObjects.Select(candidate => candidate.Detection).ToArray());
+                            _detectionTracker.MarkSaved(newObjects);
                             savedEvents++;
                             Trace.TraceInformation(
                                 "Saved detection event for {0} ({1}) to {2}",
                                 region.Name,
-                                string.Join(", ", eligibleCategories),
+                                string.Join(", ", newObjects.Select(candidate => candidate.Detection.Label).Distinct()),
                                 snapshotPath);
                         }
                         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -561,7 +560,7 @@ internal sealed class MainForm : Form
                 {
                     _status.Text = string.IsNullOrEmpty(lastError)
                         ? $"Monitoring {regions.Count} region(s). Scans take {scanStarted.Elapsed.TotalSeconds:F1}s; " +
-                          $"{savedEvents} evidence event(s) saved. Repeats suppressed for 60s per camera/category."
+                          $"{savedEvents} evidence event(s) saved. Same object repeats suppressed until absent 5 minutes."
                         : $"Monitoring; last error: {lastError}. Will retry next scan.";
                 }
 
